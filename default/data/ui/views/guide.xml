@@ -1,0 +1,121 @@
+<dashboard version="2" theme="dark">
+  <label>Workload Rule Builder &amp; Validator for Splunk - Guide</label>
+  <description>How to use the app, step by step.</description>
+  <definition><![CDATA[
+{
+  "title": "Workload Rule Builder & Validator for Splunk - Guide",
+  "description": "How to use the app, step by step.",
+  "dataSources": {},
+  "visualizations": {
+    "viz_1": {
+      "type": "splunk.rectangle",
+      "options": {
+        "fillColor": "#171A20",
+        "strokeColor": "#F43F5E",
+        "strokeOpacity": 0.6,
+        "rx": 10
+      }
+    },
+    "viz_2": {
+      "type": "splunk.image",
+      "options": {
+        "src": "/static/app/workload_rule_builder_for_splunk/appIcon_2x.png",
+        "preserveAspectRatio": true
+      }
+    },
+    "viz_3": {
+      "type": "splunk.markdown",
+      "options": {
+        "markdown": "## Workload Rule Builder & Validator for Splunk - Guide\nHow to use the app, step by step.",
+        "fontColor": "#E6E9EE",
+        "fontSize": "large"
+      }
+    },
+    "viz_4": {
+      "type": "splunk.markdown",
+      "title": "",
+      "options": {
+        "backgroundColor": "#171A20",
+        "markdown": "# Workload Rule Builder & Validator for Splunk\n\nWorkload rules accept exact roles only and break silently when a role, app or index is renamed. The builder expands role wildcards into explicit rules, adds runtime and index conditions and a user message, and a nightly check flags every rule whose predicate points to something that no longer exists. Compute usage per user, role and app helps size the rules.\n\n## How to use it\n1. Check heavy users and apps on *Overview*.\n2. Build rules on *Rule builder*; keep dry run on to preview, then apply.\n3. Enable *WLM - Validate rule predicates* with an email to catch broken rules.\n\n### Alerting\nEvery alert ships **disabled**. Open *Settings > Searches, reports, and alerts*, enable the ones you need and add actions:\n- **Email**: built in, set the recipients.\n- **Microsoft Teams**: use the built-in *Webhook* action with a Teams workflow URL.\n- **ServiceNow event or incident**: install the *Splunk Add-on for ServiceNow* and add its *ServiceNow Event Integration* or *ServiceNow Incident Integration* action.\n\n### Requirements and compatibility\nSplunk Enterprise 9.2+ and Splunk Cloud Platform. The 3D hero panel needs Dashboard Studio support for custom visualizations (Splunk Cloud 10.1.2507+ / Enterprise 10.2+); on older versions only that panel stays empty.\n\n### Support\nDeveloper supported. Contact: ali.zemour@gmail.com\n",
+        "fontColor": "#E6E9EE"
+      }
+    }
+  },
+  "inputs": {},
+  "defaults": {
+    "dataSources": {
+      "ds.search": {
+        "options": {
+          "queryParameters": {}
+        }
+      }
+    },
+    "tokens": {
+      "default": {
+        "node": {
+          "value": "*"
+        }
+      }
+    }
+  },
+  "layout": {
+    "type": "absolute",
+    "globalInputs": [],
+    "structure": [
+      {
+        "item": "viz_1",
+        "type": "block",
+        "position": {
+          "x": 10,
+          "y": 0,
+          "w": 1420,
+          "h": 104
+        }
+      },
+      {
+        "item": "viz_2",
+        "type": "block",
+        "position": {
+          "x": 26,
+          "y": 16,
+          "w": 72,
+          "h": 72
+        }
+      },
+      {
+        "item": "viz_3",
+        "type": "block",
+        "position": {
+          "x": 112,
+          "y": 12,
+          "w": 980,
+          "h": 84
+        }
+      },
+      {
+        "item": "viz_4",
+        "type": "block",
+        "position": {
+          "x": 10,
+          "y": 118,
+          "w": 1420,
+          "h": 700
+        }
+      }
+    ],
+    "options": {
+      "width": 1440,
+      "height": 852,
+      "display": "auto-scale",
+      "backgroundColor": "#0E1014",
+      "backgroundImage": {
+        "src": "/static/app/workload_rule_builder_for_splunk/bg.svg",
+        "sizeType": "cover"
+      },
+      "submitButton": false
+    }
+  }
+}
+]]></definition>
+  <meta type="hiddenElements"><![CDATA[{"hideEdit": false, "hideOpenInSearch": false, "hideExport": false}]]></meta>
+</dashboard>

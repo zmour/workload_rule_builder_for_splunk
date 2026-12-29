@@ -1,0 +1,908 @@
+<dashboard version="2" theme="dark">
+  <label>Workload Rule Builder &amp; Validator for Splunk</label>
+  <description>Build workload rules with wildcard roles and extra conditions, validate predicates continuously and see who consumes compute.</description>
+  <definition><![CDATA[
+{
+  "title": "Workload Rule Builder & Validator for Splunk",
+  "description": "Build workload rules with wildcard roles and extra conditions, validate predicates continuously and see who consumes compute.",
+  "dataSources": {
+    "ds_9": {
+      "type": "ds.search",
+      "options": {
+        "query": "| `wlm_rules` | stats count",
+        "queryParameters": {
+          "earliest": "$tr.earliest$",
+          "latest": "$tr.latest$"
+        }
+      },
+      "name": "ds_9"
+    },
+    "ds_13": {
+      "type": "ds.search",
+      "options": {
+        "query": "| rest splunk_server=local count=0 /services/workloads/pools | stats count",
+        "queryParameters": {
+          "earliest": "$tr.earliest$",
+          "latest": "$tr.latest$"
+        }
+      },
+      "name": "ds_13"
+    },
+    "ds_17": {
+      "type": "ds.search",
+      "options": {
+        "query": "| savedsearch \"WLM - Validate rule predicates\" | stats count",
+        "queryParameters": {
+          "earliest": "$tr.earliest$",
+          "latest": "$tr.latest$"
+        }
+      },
+      "name": "ds_17"
+    },
+    "ds_21": {
+      "type": "ds.search",
+      "options": {
+        "query": "search `wlm_usage` | timechart span=1h sum(cpu) as cpu",
+        "queryParameters": {
+          "earliest": "$tr.earliest$",
+          "latest": "$tr.latest$"
+        }
+      },
+      "name": "ds_21"
+    },
+    "ds_25": {
+      "type": "ds.search",
+      "options": {
+        "query": "search `wlm_usage` | stats dc(user)",
+        "queryParameters": {
+          "earliest": "$tr.earliest$",
+          "latest": "$tr.latest$"
+        }
+      },
+      "name": "ds_25"
+    },
+    "ds_29": {
+      "type": "ds.search",
+      "options": {
+        "query": "search index=_internal sourcetype=splunkd component=Workload* (abort OR move OR moved) | timechart span=1h count",
+        "queryParameters": {
+          "earliest": "$tr.earliest$",
+          "latest": "$tr.latest$"
+        }
+      },
+      "name": "ds_29"
+    },
+    "ds_31": {
+      "type": "ds.search",
+      "options": {
+        "query": "search `wlm_usage` | eval pool=coalesce('data.search_props.workload_pool',\"default\")\n| stats sum(cpu) as w by user app pool\n| sort - w | head 300\n| eval flag=if(w>3600,1,0)\n| eval link=mvappend(user.\"~~\".app.\"~~\".w.\"~~1~~2~~0\", app.\"~~\".pool.\"~~\".w.\"~~2~~3~~\".flag)\n| mvexpand link | eval p=split(link,\"~~\")\n| eval source=mvindex(p,0), target=mvindex(p,1), weight=tonumber(mvindex(p,2)), source_tier=mvindex(p,3), target_tier=mvindex(p,4), flag=tonumber(mvindex(p,5))\n| stats sum(weight) as weight max(flag) as flag by source target source_tier target_tier",
+        "queryParameters": {
+          "earliest": "$tr.earliest$",
+          "latest": "$tr.latest$"
+        }
+      },
+      "name": "ds_31"
+    },
+    "ds_33": {
+      "type": "ds.search",
+      "options": {
+        "query": "| `wlm_rules` | eval value=1 | rename rule as source, workload_pool as target | table source target value",
+        "queryParameters": {
+          "earliest": "$tr.earliest$",
+          "latest": "$tr.latest$"
+        }
+      },
+      "name": "ds_33"
+    },
+    "ds_35": {
+      "type": "ds.search",
+      "options": {
+        "query": "search `wlm_usage` | timechart sum(cpu) by app limit=8",
+        "queryParameters": {
+          "earliest": "$tr.earliest$",
+          "latest": "$tr.latest$"
+        }
+      },
+      "name": "ds_35"
+    },
+    "ds_37": {
+      "type": "ds.search",
+      "options": {
+        "query": "search `wlm_usage` | stats sum(cpu) as cpu by user | sort - cpu | head 10",
+        "queryParameters": {
+          "earliest": "$tr.earliest$",
+          "latest": "$tr.latest$"
+        }
+      },
+      "name": "ds_37"
+    },
+    "ds_39": {
+      "type": "ds.search",
+      "options": {
+        "query": "| `wlm_rules` | table rule order predicate workload_pool action user_message schedule disabled | sort order | search \"$node$\"",
+        "queryParameters": {
+          "earliest": "$tr.earliest$",
+          "latest": "$tr.latest$"
+        }
+      },
+      "name": "ds_39"
+    }
+  },
+  "visualizations": {
+    "viz_2": {
+      "type": "splunk.rectangle",
+      "options": {
+        "fillColor": "#171A20",
+        "strokeColor": "#F43F5E",
+        "strokeOpacity": 0.6,
+        "rx": 10
+      }
+    },
+    "viz_3": {
+      "type": "splunk.image",
+      "options": {
+        "src": "/static/app/workload_rule_builder_for_splunk/appIcon_2x.png",
+        "preserveAspectRatio": true
+      }
+    },
+    "viz_4": {
+      "type": "splunk.markdown",
+      "options": {
+        "markdown": "## Workload Rule Builder & Validator for Splunk\nBuild workload rules with wildcard roles and extra conditions, validate predicates continuously and see who consumes compute.",
+        "fontColor": "#E6E9EE",
+        "fontSize": "large"
+      }
+    },
+    "viz_5": {
+      "type": "splunk.markdown",
+      "options": {
+        "markdown": "**Rules** read from /services/workloads\n\nDry run ON for writes",
+        "fontColor": "#9AA3AF"
+      }
+    },
+    "viz_6": {
+      "type": "splunk.rectangle",
+      "options": {
+        "fillColor": "#171A20",
+        "strokeColor": "#2A2F38",
+        "rx": 10
+      }
+    },
+    "viz_7": {
+      "type": "splunk.image",
+      "options": {
+        "src": "/static/app/workload_rule_builder_for_splunk/icons/code.svg"
+      }
+    },
+    "viz_8": {
+      "type": "splunk.singlevalue",
+      "title": "Workload rules",
+      "dataSources": {
+        "primary": "ds_9"
+      },
+      "options": {
+        "backgroundColor": "transparent",
+        "majorColor": "#E6E9EE",
+        "unit": "",
+        "sparklineDisplay": "below",
+        "trendDisplay": "absolute",
+        "trendColor": "> trendValue | rangeValue(trendColors)",
+        "sparklineStrokeColor": "#F43F5E"
+      },
+      "context": {
+        "trendColors": [
+          {
+            "to": 0,
+            "value": "#DC4E41"
+          },
+          {
+            "from": 0,
+            "value": "#53A051"
+          }
+        ]
+      }
+    },
+    "viz_10": {
+      "type": "splunk.rectangle",
+      "options": {
+        "fillColor": "#171A20",
+        "strokeColor": "#2A2F38",
+        "rx": 10
+      }
+    },
+    "viz_11": {
+      "type": "splunk.image",
+      "options": {
+        "src": "/static/app/workload_rule_builder_for_splunk/icons/layers.svg"
+      }
+    },
+    "viz_12": {
+      "type": "splunk.singlevalue",
+      "title": "Pools",
+      "dataSources": {
+        "primary": "ds_13"
+      },
+      "options": {
+        "backgroundColor": "transparent",
+        "majorColor": "#E6E9EE",
+        "unit": "",
+        "sparklineDisplay": "below",
+        "trendDisplay": "absolute",
+        "trendColor": "> trendValue | rangeValue(trendColors)",
+        "sparklineStrokeColor": "#F43F5E"
+      },
+      "context": {
+        "trendColors": [
+          {
+            "to": 0,
+            "value": "#DC4E41"
+          },
+          {
+            "from": 0,
+            "value": "#53A051"
+          }
+        ]
+      }
+    },
+    "viz_14": {
+      "type": "splunk.rectangle",
+      "options": {
+        "fillColor": "#171A20",
+        "strokeColor": "#2A2F38",
+        "rx": 10
+      }
+    },
+    "viz_15": {
+      "type": "splunk.image",
+      "options": {
+        "src": "/static/app/workload_rule_builder_for_splunk/icons/alert.svg"
+      }
+    },
+    "viz_16": {
+      "type": "splunk.singlevalue",
+      "title": "Invalid predicates",
+      "dataSources": {
+        "primary": "ds_17"
+      },
+      "options": {
+        "backgroundColor": "transparent",
+        "majorColor": "#E6E9EE",
+        "unit": "",
+        "sparklineDisplay": "below",
+        "trendDisplay": "absolute",
+        "trendColor": "> trendValue | rangeValue(trendColors)",
+        "sparklineStrokeColor": "#F43F5E"
+      },
+      "context": {
+        "trendColors": [
+          {
+            "to": 0,
+            "value": "#53A051"
+          },
+          {
+            "from": 0,
+            "value": "#DC4E41"
+          }
+        ]
+      }
+    },
+    "viz_18": {
+      "type": "splunk.rectangle",
+      "options": {
+        "fillColor": "#171A20",
+        "strokeColor": "#2A2F38",
+        "rx": 10
+      }
+    },
+    "viz_19": {
+      "type": "splunk.image",
+      "options": {
+        "src": "/static/app/workload_rule_builder_for_splunk/icons/gauge.svg"
+      }
+    },
+    "viz_20": {
+      "type": "splunk.singlevalue",
+      "title": "CPU seconds (searches)",
+      "dataSources": {
+        "primary": "ds_21"
+      },
+      "options": {
+        "backgroundColor": "transparent",
+        "majorColor": "#E6E9EE",
+        "unit": "",
+        "sparklineDisplay": "below",
+        "trendDisplay": "absolute",
+        "trendColor": "> trendValue | rangeValue(trendColors)",
+        "sparklineStrokeColor": "#F43F5E"
+      },
+      "context": {
+        "trendColors": [
+          {
+            "to": 0,
+            "value": "#53A051"
+          },
+          {
+            "from": 0,
+            "value": "#DC4E41"
+          }
+        ]
+      }
+    },
+    "viz_22": {
+      "type": "splunk.rectangle",
+      "options": {
+        "fillColor": "#171A20",
+        "strokeColor": "#2A2F38",
+        "rx": 10
+      }
+    },
+    "viz_23": {
+      "type": "splunk.image",
+      "options": {
+        "src": "/static/app/workload_rule_builder_for_splunk/icons/users.svg"
+      }
+    },
+    "viz_24": {
+      "type": "splunk.singlevalue",
+      "title": "Users searching",
+      "dataSources": {
+        "primary": "ds_25"
+      },
+      "options": {
+        "backgroundColor": "transparent",
+        "majorColor": "#E6E9EE",
+        "unit": "",
+        "sparklineDisplay": "below",
+        "trendDisplay": "absolute",
+        "trendColor": "> trendValue | rangeValue(trendColors)",
+        "sparklineStrokeColor": "#F43F5E"
+      },
+      "context": {
+        "trendColors": [
+          {
+            "to": 0,
+            "value": "#DC4E41"
+          },
+          {
+            "from": 0,
+            "value": "#53A051"
+          }
+        ]
+      }
+    },
+    "viz_26": {
+      "type": "splunk.rectangle",
+      "options": {
+        "fillColor": "#171A20",
+        "strokeColor": "#2A2F38",
+        "rx": 10
+      }
+    },
+    "viz_27": {
+      "type": "splunk.image",
+      "options": {
+        "src": "/static/app/workload_rule_builder_for_splunk/icons/zap.svg"
+      }
+    },
+    "viz_28": {
+      "type": "splunk.singlevalue",
+      "title": "Searches aborted or moved",
+      "dataSources": {
+        "primary": "ds_29"
+      },
+      "options": {
+        "backgroundColor": "transparent",
+        "majorColor": "#E6E9EE",
+        "unit": "",
+        "sparklineDisplay": "below",
+        "trendDisplay": "absolute",
+        "trendColor": "> trendValue | rangeValue(trendColors)",
+        "sparklineStrokeColor": "#F43F5E"
+      },
+      "context": {
+        "trendColors": [
+          {
+            "to": 0,
+            "value": "#53A051"
+          },
+          {
+            "from": 0,
+            "value": "#DC4E41"
+          }
+        ]
+      }
+    },
+    "viz_30": {
+      "type": "workload_rule_builder_for_splunk.graph3d",
+      "title": "Users \u2192 apps \u2192 pools of their searches",
+      "options": {
+        "backgroundColor": "#171A20"
+      },
+      "dataSources": {
+        "primary": "ds_31"
+      },
+      "eventHandlers": [
+        {
+          "type": "drilldown.setToken",
+          "options": {
+            "tokens": [
+              {
+                "token": "node",
+                "key": "row.source.value"
+              }
+            ]
+          }
+        }
+      ]
+    },
+    "viz_32": {
+      "type": "splunk.sankey",
+      "title": "Rule \u2192 pool",
+      "options": {
+        "backgroundColor": "#171A20",
+        "linkColor": "#F43F5E"
+      },
+      "dataSources": {
+        "primary": "ds_33"
+      }
+    },
+    "viz_34": {
+      "type": "splunk.area",
+      "title": "CPU by app",
+      "options": {
+        "backgroundColor": "#171A20",
+        "seriesColors": [
+          "#F43F5E",
+          "#7AA2FF",
+          "#2DD4BF",
+          "#F59E0B",
+          "#F472B6",
+          "#A3E635",
+          "#FB923C",
+          "#A78BFA",
+          "#22D3EE"
+        ],
+        "legendDisplay": "bottom"
+      },
+      "dataSources": {
+        "primary": "ds_35"
+      }
+    },
+    "viz_36": {
+      "type": "splunk.bar",
+      "title": "Top users by CPU",
+      "options": {
+        "backgroundColor": "#171A20",
+        "seriesColors": [
+          "#F43F5E",
+          "#7AA2FF",
+          "#2DD4BF",
+          "#F59E0B",
+          "#F472B6",
+          "#A3E635",
+          "#FB923C",
+          "#A78BFA",
+          "#22D3EE"
+        ],
+        "legendDisplay": "bottom"
+      },
+      "dataSources": {
+        "primary": "ds_37"
+      }
+    },
+    "viz_38": {
+      "type": "splunk.table",
+      "title": "Workload rules",
+      "options": {
+        "backgroundColor": "#171A20",
+        "count": 12,
+        "tableFormat": {
+          "rowBackgroundColors": "> table | seriesByIndex(0) | pick(tableAltRowBackgroundColorsByBackgroundColor)",
+          "headerBackgroundColor": "> backgroundColor | setColorChannel(tableHeaderBackgroundColorConfig)"
+        },
+        "columnFormat": {
+          "severity": {
+            "rowBackgroundColors": "> table | seriesByName(\"severity\") | matchValue(sevMap)"
+          },
+          "urgency": {
+            "rowBackgroundColors": "> table | seriesByName(\"urgency\") | matchValue(sevMap)"
+          },
+          "status": {
+            "rowBackgroundColors": "> table | seriesByName(\"status\") | matchValue(sevMap)"
+          },
+          "result": {
+            "rowBackgroundColors": "> table | seriesByName(\"result\") | matchValue(sevMap)"
+          }
+        }
+      },
+      "dataSources": {
+        "primary": "ds_39"
+      },
+      "context": {
+        "sevMap": [
+          {
+            "match": "critical",
+            "value": "#DC4E41"
+          },
+          {
+            "match": "high",
+            "value": "#F1813F"
+          },
+          {
+            "match": "medium",
+            "value": "#F8BE34"
+          },
+          {
+            "match": "low",
+            "value": "#53A051"
+          },
+          {
+            "match": "info",
+            "value": "#006D9C"
+          },
+          {
+            "match": "informational",
+            "value": "#006D9C"
+          },
+          {
+            "match": "ok",
+            "value": "#53A051"
+          },
+          {
+            "match": "violation",
+            "value": "#DC4E41"
+          },
+          {
+            "match": "dry run",
+            "value": "#006D9C"
+          },
+          {
+            "match": "applied",
+            "value": "#53A051"
+          },
+          {
+            "match": "error",
+            "value": "#DC4E41"
+          }
+        ]
+      }
+    },
+    "viz_40": {
+      "type": "splunk.markdown",
+      "title": "How it works",
+      "options": {
+        "backgroundColor": "#171A20",
+        "markdown": "1. **Size**: find heavy users and apps in the charts.\n2. **Build**: on *Rule builder*, type a role wildcard (e.g. `soc_*`), conditions and the action; preview, then apply.\n3. **Validate**: *WLM - Validate rule predicates* runs nightly and lists rules pointing to missing roles, apps or indexes.",
+        "fontColor": "#E6E9EE"
+      }
+    }
+  },
+  "inputs": {
+    "input_1": {
+      "type": "input.timerange",
+      "title": "Time range",
+      "options": {
+        "token": "tr",
+        "defaultValue": "-24h@h,now"
+      }
+    }
+  },
+  "defaults": {
+    "dataSources": {
+      "ds.search": {
+        "options": {
+          "queryParameters": {}
+        }
+      }
+    },
+    "tokens": {
+      "default": {
+        "node": {
+          "value": "*"
+        }
+      }
+    }
+  },
+  "layout": {
+    "type": "absolute",
+    "globalInputs": [
+      "input_1"
+    ],
+    "structure": [
+      {
+        "item": "viz_2",
+        "type": "block",
+        "position": {
+          "x": 10,
+          "y": 0,
+          "w": 1420,
+          "h": 104
+        }
+      },
+      {
+        "item": "viz_3",
+        "type": "block",
+        "position": {
+          "x": 26,
+          "y": 16,
+          "w": 72,
+          "h": 72
+        }
+      },
+      {
+        "item": "viz_4",
+        "type": "block",
+        "position": {
+          "x": 112,
+          "y": 12,
+          "w": 980,
+          "h": 84
+        }
+      },
+      {
+        "item": "viz_5",
+        "type": "block",
+        "position": {
+          "x": 1100,
+          "y": 16,
+          "w": 320,
+          "h": 76
+        }
+      },
+      {
+        "item": "viz_6",
+        "type": "block",
+        "position": {
+          "x": 10,
+          "y": 118,
+          "w": 226,
+          "h": 128
+        }
+      },
+      {
+        "item": "viz_7",
+        "type": "block",
+        "position": {
+          "x": 22,
+          "y": 130,
+          "w": 24,
+          "h": 24
+        }
+      },
+      {
+        "item": "viz_8",
+        "type": "block",
+        "position": {
+          "x": 50,
+          "y": 122,
+          "w": 180,
+          "h": 120
+        }
+      },
+      {
+        "item": "viz_10",
+        "type": "block",
+        "position": {
+          "x": 248,
+          "y": 118,
+          "w": 226,
+          "h": 128
+        }
+      },
+      {
+        "item": "viz_11",
+        "type": "block",
+        "position": {
+          "x": 260,
+          "y": 130,
+          "w": 24,
+          "h": 24
+        }
+      },
+      {
+        "item": "viz_12",
+        "type": "block",
+        "position": {
+          "x": 288,
+          "y": 122,
+          "w": 180,
+          "h": 120
+        }
+      },
+      {
+        "item": "viz_14",
+        "type": "block",
+        "position": {
+          "x": 486,
+          "y": 118,
+          "w": 226,
+          "h": 128
+        }
+      },
+      {
+        "item": "viz_15",
+        "type": "block",
+        "position": {
+          "x": 498,
+          "y": 130,
+          "w": 24,
+          "h": 24
+        }
+      },
+      {
+        "item": "viz_16",
+        "type": "block",
+        "position": {
+          "x": 526,
+          "y": 122,
+          "w": 180,
+          "h": 120
+        }
+      },
+      {
+        "item": "viz_18",
+        "type": "block",
+        "position": {
+          "x": 724,
+          "y": 118,
+          "w": 226,
+          "h": 128
+        }
+      },
+      {
+        "item": "viz_19",
+        "type": "block",
+        "position": {
+          "x": 736,
+          "y": 130,
+          "w": 24,
+          "h": 24
+        }
+      },
+      {
+        "item": "viz_20",
+        "type": "block",
+        "position": {
+          "x": 764,
+          "y": 122,
+          "w": 180,
+          "h": 120
+        }
+      },
+      {
+        "item": "viz_22",
+        "type": "block",
+        "position": {
+          "x": 962,
+          "y": 118,
+          "w": 226,
+          "h": 128
+        }
+      },
+      {
+        "item": "viz_23",
+        "type": "block",
+        "position": {
+          "x": 974,
+          "y": 130,
+          "w": 24,
+          "h": 24
+        }
+      },
+      {
+        "item": "viz_24",
+        "type": "block",
+        "position": {
+          "x": 1002,
+          "y": 122,
+          "w": 180,
+          "h": 120
+        }
+      },
+      {
+        "item": "viz_26",
+        "type": "block",
+        "position": {
+          "x": 1200,
+          "y": 118,
+          "w": 226,
+          "h": 128
+        }
+      },
+      {
+        "item": "viz_27",
+        "type": "block",
+        "position": {
+          "x": 1212,
+          "y": 130,
+          "w": 24,
+          "h": 24
+        }
+      },
+      {
+        "item": "viz_28",
+        "type": "block",
+        "position": {
+          "x": 1240,
+          "y": 122,
+          "w": 180,
+          "h": 120
+        }
+      },
+      {
+        "item": "viz_30",
+        "type": "block",
+        "position": {
+          "x": 10,
+          "y": 260,
+          "w": 942,
+          "h": 460
+        }
+      },
+      {
+        "item": "viz_32",
+        "type": "block",
+        "position": {
+          "x": 964,
+          "y": 260,
+          "w": 465,
+          "h": 460
+        }
+      },
+      {
+        "item": "viz_34",
+        "type": "block",
+        "position": {
+          "x": 10,
+          "y": 734,
+          "w": 823,
+          "h": 300
+        }
+      },
+      {
+        "item": "viz_36",
+        "type": "block",
+        "position": {
+          "x": 845,
+          "y": 734,
+          "w": 584,
+          "h": 300
+        }
+      },
+      {
+        "item": "viz_38",
+        "type": "block",
+        "position": {
+          "x": 10,
+          "y": 1048,
+          "w": 1420,
+          "h": 380
+        }
+      },
+      {
+        "item": "viz_40",
+        "type": "block",
+        "position": {
+          "x": 10,
+          "y": 1442,
+          "w": 1420,
+          "h": 190
+        }
+      }
+    ],
+    "options": {
+      "width": 1440,
+      "height": 1666,
+      "display": "auto-scale",
+      "backgroundColor": "#0E1014",
+      "backgroundImage": {
+        "src": "/static/app/workload_rule_builder_for_splunk/bg.svg",
+        "sizeType": "cover"
+      },
+      "submitButton": false
+    }
+  }
+}
+]]></definition>
+  <meta type="hiddenElements"><![CDATA[{"hideEdit": false, "hideOpenInSearch": false, "hideExport": false}]]></meta>
+</dashboard>

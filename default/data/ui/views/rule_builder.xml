@@ -1,0 +1,299 @@
+<dashboard version="2" theme="dark">
+  <label>Rule builder</label>
+  <description>One rule per matching role. Dry run is on by default.</description>
+  <definition><![CDATA[
+{
+  "title": "Rule builder",
+  "description": "One rule per matching role. Dry run is on by default.",
+  "dataSources": {
+    "ds_13": {
+      "type": "ds.search",
+      "options": {
+        "query": "| rest splunk_server=local count=0 /services/authorization/roles | fields title | rename title as role | where like(role, replace(\"$roles$\",\"\\*\",\"%\")) AND \"$roles$\"!=\"\" AND \"$rname$\"!=\"\" | eval name=\"$rname$_\".role, predicate=\"role=\".role.if(\"$cond$\"!=\"\",\" AND ($cond$)\",\"\"), action=\"$act$\", workload_pool=\"$pool$\", user_message=\"$umsg$\" | table name predicate action workload_pool user_message | wlmapply op=create dryrun=$dry$",
+        "queryParameters": {
+          "earliest": "$tr.earliest$",
+          "latest": "$tr.latest$"
+        }
+      },
+      "name": "ds_13"
+    }
+  },
+  "visualizations": {
+    "viz_9": {
+      "type": "splunk.rectangle",
+      "options": {
+        "fillColor": "#171A20",
+        "strokeColor": "#F43F5E",
+        "strokeOpacity": 0.6,
+        "rx": 10
+      }
+    },
+    "viz_10": {
+      "type": "splunk.image",
+      "options": {
+        "src": "/static/app/workload_rule_builder_for_splunk/appIcon_2x.png",
+        "preserveAspectRatio": true
+      }
+    },
+    "viz_11": {
+      "type": "splunk.markdown",
+      "options": {
+        "markdown": "## Rule builder\nOne rule per matching role. Dry run is on by default.",
+        "fontColor": "#E6E9EE",
+        "fontSize": "large"
+      }
+    },
+    "viz_12": {
+      "type": "splunk.table",
+      "title": "Rules to create",
+      "options": {
+        "backgroundColor": "#171A20",
+        "count": 12,
+        "tableFormat": {
+          "rowBackgroundColors": "> table | seriesByIndex(0) | pick(tableAltRowBackgroundColorsByBackgroundColor)",
+          "headerBackgroundColor": "> backgroundColor | setColorChannel(tableHeaderBackgroundColorConfig)"
+        },
+        "columnFormat": {
+          "severity": {
+            "rowBackgroundColors": "> table | seriesByName(\"severity\") | matchValue(sevMap)"
+          },
+          "urgency": {
+            "rowBackgroundColors": "> table | seriesByName(\"urgency\") | matchValue(sevMap)"
+          },
+          "status": {
+            "rowBackgroundColors": "> table | seriesByName(\"status\") | matchValue(sevMap)"
+          },
+          "result": {
+            "rowBackgroundColors": "> table | seriesByName(\"result\") | matchValue(sevMap)"
+          }
+        }
+      },
+      "dataSources": {
+        "primary": "ds_13"
+      },
+      "context": {
+        "sevMap": [
+          {
+            "match": "critical",
+            "value": "#DC4E41"
+          },
+          {
+            "match": "high",
+            "value": "#F1813F"
+          },
+          {
+            "match": "medium",
+            "value": "#F8BE34"
+          },
+          {
+            "match": "low",
+            "value": "#53A051"
+          },
+          {
+            "match": "info",
+            "value": "#006D9C"
+          },
+          {
+            "match": "informational",
+            "value": "#006D9C"
+          },
+          {
+            "match": "ok",
+            "value": "#53A051"
+          },
+          {
+            "match": "violation",
+            "value": "#DC4E41"
+          },
+          {
+            "match": "dry run",
+            "value": "#006D9C"
+          },
+          {
+            "match": "applied",
+            "value": "#53A051"
+          },
+          {
+            "match": "error",
+            "value": "#DC4E41"
+          }
+        ]
+      }
+    }
+  },
+  "inputs": {
+    "input_1": {
+      "type": "input.timerange",
+      "title": "Time range",
+      "options": {
+        "token": "tr",
+        "defaultValue": "-24h@h,now"
+      }
+    },
+    "input_2": {
+      "type": "input.text",
+      "title": "Rule name prefix",
+      "options": {
+        "token": "rname",
+        "defaultValue": ""
+      }
+    },
+    "input_3": {
+      "type": "input.text",
+      "title": "Role wildcard (e.g. soc_*)",
+      "options": {
+        "token": "roles",
+        "defaultValue": ""
+      }
+    },
+    "input_4": {
+      "type": "input.text",
+      "title": "Extra predicate (e.g. index=main AND runtime>10m)",
+      "options": {
+        "token": "cond",
+        "defaultValue": ""
+      }
+    },
+    "input_5": {
+      "type": "input.dropdown",
+      "title": "Action",
+      "options": {
+        "token": "act",
+        "defaultValue": "alert",
+        "items": [
+          {
+            "label": "Alert",
+            "value": "alert"
+          },
+          {
+            "label": "Move to pool",
+            "value": "move"
+          },
+          {
+            "label": "Abort",
+            "value": "abort"
+          }
+        ]
+      }
+    },
+    "input_6": {
+      "type": "input.text",
+      "title": "Target pool (move)",
+      "options": {
+        "token": "pool",
+        "defaultValue": ""
+      }
+    },
+    "input_7": {
+      "type": "input.text",
+      "title": "Message shown to the user",
+      "options": {
+        "token": "umsg",
+        "defaultValue": ""
+      }
+    },
+    "input_8": {
+      "type": "input.dropdown",
+      "title": "Dry run",
+      "options": {
+        "token": "dry",
+        "defaultValue": "true",
+        "items": [
+          {
+            "label": "On (preview only)",
+            "value": "true"
+          },
+          {
+            "label": "Off (apply changes)",
+            "value": "false"
+          }
+        ]
+      }
+    }
+  },
+  "defaults": {
+    "dataSources": {
+      "ds.search": {
+        "options": {
+          "queryParameters": {}
+        }
+      }
+    },
+    "tokens": {
+      "default": {
+        "node": {
+          "value": "*"
+        }
+      }
+    }
+  },
+  "layout": {
+    "type": "absolute",
+    "globalInputs": [
+      "input_1",
+      "input_2",
+      "input_3",
+      "input_4",
+      "input_5",
+      "input_6",
+      "input_7",
+      "input_8"
+    ],
+    "structure": [
+      {
+        "item": "viz_9",
+        "type": "block",
+        "position": {
+          "x": 10,
+          "y": 0,
+          "w": 1420,
+          "h": 104
+        }
+      },
+      {
+        "item": "viz_10",
+        "type": "block",
+        "position": {
+          "x": 26,
+          "y": 16,
+          "w": 72,
+          "h": 72
+        }
+      },
+      {
+        "item": "viz_11",
+        "type": "block",
+        "position": {
+          "x": 112,
+          "y": 12,
+          "w": 980,
+          "h": 84
+        }
+      },
+      {
+        "item": "viz_12",
+        "type": "block",
+        "position": {
+          "x": 10,
+          "y": 118,
+          "w": 1420,
+          "h": 520
+        }
+      }
+    ],
+    "options": {
+      "width": 1440,
+      "height": 672,
+      "display": "auto-scale",
+      "backgroundColor": "#0E1014",
+      "backgroundImage": {
+        "src": "/static/app/workload_rule_builder_for_splunk/bg.svg",
+        "sizeType": "cover"
+      },
+      "submitButton": true
+    }
+  }
+}
+]]></definition>
+  <meta type="hiddenElements"><![CDATA[{"hideEdit": false, "hideOpenInSearch": false, "hideExport": false}]]></meta>
+</dashboard>

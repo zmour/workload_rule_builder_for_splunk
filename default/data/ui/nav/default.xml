@@ -1,0 +1,6 @@
+<nav search_view="search" color="#F43F5E">
+  <view name="overview" default="true" />
+  <view name="rule_builder" />
+  <view name="guide" />
+  <view name="search" />
+</nav>
